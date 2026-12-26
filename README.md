@@ -26,3 +26,7 @@ GitHub Actions, `main` dalına her push işleminde debug APK üretmeyi dener. Ba
 3. Erişilebilirlik, seslendirme ve içerik doğrulaması
 4. Optimize edilmiş 3D ZEKOBOT varlığı ve 3D dünyalar
 5. Cihaz testleri ve sürüm imzalama
+
+
+## CI durumu
+İlk otomatik Android derleme kontrolü, temel proje dosyaları eklendikten sonraki commit ile tetiklenir.
