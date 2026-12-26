@@ -226,42 +226,112 @@ private fun GamesScreen(selectedCategory: String?, onCategory: (String?) -> Unit
     }
 }
 
-@Composable
-private fun GameScreen(game: Game, onAnswer: (Boolean) -> Unit, onBack: () -> Unit) {
-    var chosen by remember(game.id) { mutableIntStateOf(-1) }
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        TextButton(onClick = onBack) { Text("← Oyunlara dön") }
-        RobotHeader()
-        Text(game.emoji + "  " + game.category, color = Blue, fontWeight = FontWeight.Bold)
-        Text("ZEKOBOT'un sorusu", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(questionFor(game), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                listOf("2", "3", "4").forEachIndexed { index, answer ->
-                    val isSelected = chosen == index
-                    OutlinedButton(
-                        onClick = { chosen = index },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (isSelected) Color(0xFFDBEAFE) else Color.White)
-                    ) { Text(answer, fontSize = 18.sp) }
-                }
-                Button(
-                    onClick = { onAnswer(chosen == correctIndex(game)) },
-                    enabled = chosen >= 0,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Cevabı Kontrol Et") }
-            }
+private data class Question(val prompt: String, val options: List<String>, val answer: String, val hint: String)
+
+private fun questionFor(game: Game): Question {
+    val n = game.id
+    val q = when (game.category) {
+        "Hafıza" -> when (n % 3) {
+            0 -> Triple("🔴 🔵 🔴 🔵 dizisinde sıradaki renk hangisi?", listOf("Kırmızı", "Mavi", "Yeşil"), "Kırmızı")
+            1 -> Triple("🍎 🍌 🍎 🍌 dizisinde sıradaki meyve hangisi?", listOf("Elma", "Muz", "Armut"), "Elma")
+            else -> Triple("⭐ 🌙 ⭐ 🌙 dizisinde sıradaki şekil hangisi?", listOf("Güneş", "Yıldız", "Ay"), "Yıldız")
         }
-        Text("İpucu: Acele etme, dikkatlice düşün. 🌟", color = Color.Gray)
+        "Dikkat" -> when (n % 3) {
+            0 -> Triple("Hangisi diğerlerinden farklı?", listOf("Kedi", "Kedi", "Balık"), "Balık")
+            1 -> Triple("Hangisi bir meyve değildir?", listOf("Elma", "Havuç", "Armut"), "Havuç")
+            else -> Triple("Hangisinin dört kenarı vardır?", listOf("Üçgen", "Kare", "Daire"), "Kare")
+        }
+        "Mantık" -> when (n % 3) {
+            0 -> Triple("Kuş uçar, balık ne yapar?", listOf("Yüzer", "Havlar", "Zıplar"), "Yüzer")
+            1 -> Triple("Gece olunca gökyüzünde genellikle ne görürüz?", listOf("Yıldızlar", "Gökkuşağı", "Güneş"), "Yıldızlar")
+            else -> Triple("Ayakkabı giyilir, şapka nereye takılır?", listOf("Ayağa", "Başa", "Ele"), "Başa")
+        }
+        "Matematik" -> {
+            val a = (n % 8) + 1
+            val b = ((n / 3) % 8) + 1
+            val answer = a + b
+            Triple("$a + $b işleminin sonucu kaçtır?", listOf(answer.toString(), (answer + 1).toString(), (answer - 1).coerceAtLeast(0).toString()), answer.toString())
+        }
+        "Kelime" -> when (n % 3) {
+            0 -> Triple("“Mutlu” kelimesinin yakın anlamı hangisidir?", listOf("Neşeli", "Üzgün", "Kızgın"), "Neşeli")
+            1 -> Triple("“Büyük” kelimesinin zıt anlamı hangisidir?", listOf("Geniş", "Küçük", "Uzun"), "Küçük")
+            else -> Triple("Hangisi bir taşıt adıdır?", listOf("Masa", "Otobüs", "Kalem"), "Otobüs")
+        }
+        "Görsel zekâ" -> when (n % 3) {
+            0 -> Triple("🔺 🔵 🔺 🔵 dizisinde sıradaki şekil hangisi?", listOf("Üçgen", "Daire", "Kare"), "Üçgen")
+            1 -> Triple("Hangi şeklin köşesi yoktur?", listOf("Kare", "Üçgen", "Daire"), "Daire")
+            else -> Triple("Hangi ikili aynı şekli gösterir?", listOf("⭐ ve ⭐", "⭐ ve 🌙", "🔺 ve 🔵"), "⭐ ve ⭐")
+        }
+        "Problem çözme" -> when (n % 3) {
+            0 -> Triple("Yağmurda ıslanmamak için ne kullanırsın?", listOf("Şemsiye", "Güneş gözlüğü", "Yelpaze"), "Şemsiye")
+            1 -> Triple("Bir oyuncağın pili biterse ne yapmalısın?", listOf("Pili uygun şekilde değiştirmek", "Oyuncağı suya koymak", "Yere atmak"), "Pili uygun şekilde değiştirmek")
+            else -> Triple("Kaybolduğunda en güvenli davranış hangisidir?", listOf("Tanımadığın biriyle gitmek", "Güvenilir bir görevliye yardım sormak", "Tek başına uzaklaşmak"), "Güvenilir bir görevliye yardım sormak")
+        }
+        "Uzamsal zekâ" -> when (n % 3) {
+            0 -> Triple("Bir küpün kaç yüzü vardır?", listOf("4", "6", "8"), "6")
+            1 -> Triple("Bir karenin kaç köşesi vardır?", listOf("3", "4", "5"), "4")
+            else -> Triple("Sağ elinin karşı yönü hangisidir?", listOf("Sol", "Yukarı", "İleri"), "Sol")
+        }
+        "Bilim" -> when (n % 3) {
+            0 -> Triple("Bitkiler büyümek için hangisine ihtiyaç duyar?", listOf("Işık ve su", "Plastik", "Duman"), "Işık ve su")
+            1 -> Triple("Dünya'nın doğal uydusu hangisidir?", listOf("Mars", "Ay", "Güneş"), "Ay")
+            else -> Triple("Su donduğunda neye dönüşür?", listOf("Buz", "Buhar", "Toprak"), "Buz")
+        }
+        "Kodlama" -> when (n % 3) {
+            0 -> Triple("Robot: İLERİ, İLERİ, SAĞ komutlarını alır. Son komut hangisidir?", listOf("İleri", "Geri", "Sağ"), "Sağ")
+            1 -> Triple("Bir komutu tekrar çalıştırmaya ne denir?", listOf("Döngü", "Silgi", "Renk"), "Döngü")
+            else -> Triple("Robotun doğru yolu bulması için önce ne yapmalıyız?", listOf("Adımları planlamak", "Ekranı kapatmak", "Rastgele tuşlara basmak"), "Adımları planlamak")
+        }
+        "Sosyal-duygusal" -> when (n % 3) {
+            0 -> Triple("Arkadaşın üzgünse nasıl davranırsın?", listOf("Onu dinler ve destek olurum", "Onunla alay ederim", "Yok sayarım"), "Onu dinler ve destek olurum")
+            1 -> Triple("Bir oyunda sıranı beklemek neden önemlidir?", listOf("Herkese adil fırsat verir", "Oyunu bozar", "Kimse oynamaz"), "Herkese adil fırsat verir")
+            else -> Triple("Bir hata yaptığında en iyi yaklaşım hangisidir?", listOf("Saklamak", "Öğrenip yeniden denemek", "Başkalarını suçlamak"), "Öğrenip yeniden denemek")
+        }
+        else -> when (n % 3) {
+            0 -> Triple("Yemekten önce ne yapmalıyız?", listOf("Ellerimizi yıkamalıyız", "Ayakkabımızı boyamalıyız", "Televizyonu açmalıyız"), "Ellerimizi yıkamalıyız")
+            1 -> Triple("Yaya geçidinde ne yapmalıyız?", listOf("Kontrol ederek güvenle geçmeliyiz", "Koşarak aniden çıkmalıyız", "Gözlerimizi kapatmalıyız"), "Kontrol ederek güvenle geçmeliyiz")
+            else -> Triple("Dişlerimizi düzenli olarak neyle temizleriz?", listOf("Diş fırçası", "Oyuncak", "Kaşık"), "Diş fırçası")
+        }
     }
+    return Question(q.first, q.second, q.third, "Seçenekleri dikkatlice incele ve tekrar düşün.")
 }
 
-private fun questionFor(game: Game): String = when (game.id % 3) {
-    0 -> "1 + 2 kaç eder?"
-    1 -> "2, 3'ten sonra hangi sayı gelir?"
-    else -> "Bir çiftin içinde kaç nesne bulunur?"
+@Composable
+private fun GameScreen(game: Game, onAnswer: (Boolean) -> Unit, onBack: () -> Unit) {
+    val question = remember(game.id) { questionFor(game) }
+    var chosen by remember(game.id) { mutableStateOf<String?>(null) }
+    var submitted by remember(game.id) { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TextButton(onClick = onBack) { Text("← Oyunlara dön") }
+        RobotHeader()
+        Text("${game.emoji}  ${game.category} • Seviye ${game.level}", color = Blue, fontWeight = FontWeight.Bold)
+        Text("ZEKOBOT'un sorusu", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(question.prompt, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                question.options.forEach { answer ->
+                    val selected = chosen == answer
+                    OutlinedButton(
+                        onClick = { if (!submitted) chosen = answer },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) Color(0xFFDBEAFE) else Color.White)
+                    ) { Text(answer, fontSize = 16.sp) }
+                }
+                if (submitted) {
+                    Text(
+                        if (chosen == question.answer) "Harika! Doğru cevap. ⭐" else "Güzel deneme! Doğru cevap: ${question.answer}",
+                        color = if (chosen == question.answer) Color(0xFF15803D) else Color(0xFFB45309),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Button(onClick = { onAnswer(chosen == question.answer) }, modifier = Modifier.fillMaxWidth()) { Text("Devam et") }
+                } else {
+                    Button(onClick = { submitted = true }, enabled = chosen != null, modifier = Modifier.fillMaxWidth()) { Text("Cevabı Kontrol Et") }
+                }
+            }
+        }
+        Text(question.hint, color = Color.Gray, fontSize = 13.sp)
+    }
 }
-private fun correctIndex(game: Game): Int = when (game.id % 3) { 0 -> 1; 1 -> 2; else -> 0 }
 
 @Composable
 private fun ProgressScreen(played: Int, correct: Int, score: Int) {
