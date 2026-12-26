@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class Game(val id: Int, val title: String, val category: String, val emoji: String, val level: Int)
+internal data class Game(val id: Int, val title: String, val category: String, val emoji: String, val level: Int)
 private val categories = listOf(
     "Hafıza" to "🧠", "Dikkat" to "👀", "Mantık" to "🧩", "Matematik" to "🔢",
     "Kelime" to "📚", "Görsel zekâ" to "🎨", "Problem çözme" to "💡",
@@ -226,9 +226,9 @@ private fun GamesScreen(selectedCategory: String?, onCategory: (String?) -> Unit
     }
 }
 
-private data class Question(val prompt: String, val options: List<String>, val answer: String, val hint: String)
+internal data class Question(val prompt: String, val options: List<String>, val answer: String, val hint: String)
 
-private fun questionFor(game: Game): Question {
+internal fun questionFor(game: Game): Question {
     val n = game.id
     val q = when (game.category) {
         "Hafıza" -> when (n % 3) {
